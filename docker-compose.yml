@@ -1,0 +1,17 @@
+version: '3.8'
+
+services:
+  gamevuihoc:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: gamevuihoc
+    ports:
+      - "80:80"
+    restart: unless-stopped
+    networks:
+      - gamevuihoc-network
+
+networks:
+  gamevuihoc-network:
+    driver: bridge
