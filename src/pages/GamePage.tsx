@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import './GamePage.css';
 
@@ -14,6 +14,7 @@ interface Question {
 const GamePage: React.FC = () => {
   const { difficulty } = useParams<{ difficulty: string }>();
   const navigate = useNavigate();
+  const inputRef = useRef<HTMLInputElement>(null);
   
   const [questions, setQuestions] = useState<Question[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -22,6 +23,8 @@ const GamePage: React.FC = () => {
   const [isGameOver, setIsGameOver] = useState(false);
   const [showResult, setShowResult] = useState(false);
   const [score, setScore] = useState(0);
+  const [startTime, setStartTime] = useState<number>(0);
+  const [totalTimeUsed, setTotalTimeUsed] = useState<number>(0);
 
   const operators = ['+', '-', '*', '/'];
   const operatorsEasyMedium = ['+', '-']; // Easy and Medium only use addition and subtraction
@@ -50,27 +53,86 @@ const GamePage: React.FC = () => {
   const generateQuestion = useCallback((): Question => {
     const operatorList = (difficulty === 'easy' || difficulty === 'medium') ? operatorsEasyMedium : operators;
     const operator = operatorList[Math.floor(Math.random() * operatorList.length)];
-    let num1 = Math.floor(Math.random() * maxNumber) + 1;
-    let num2 = Math.floor(Math.random() * maxNumber) + 1;
+    let num1 = 0;
+    let num2 = 0;
     let answer = 0;
 
-    // For division, ensure clean division
-    if (operator === '/') {
-      num2 = Math.floor(Math.random() * 10) + 1;
-      answer = Math.floor(Math.random() * 10) + 1;
-      num1 = num2 * answer;
-    } else if (operator === '+') {
+    if (operator === '+') {
+      // Addition: no carry-over (each digit addition < 10)
+      // Generate numbers that when added don't require carrying
+      let valid = false;
+      while (!valid) {
+        num1 = Math.floor(Math.random() * maxNumber) + 1;
+        num2 = Math.floor(Math.random() * maxNumber) + 1;
+        
+        // Check each digit position doesn't carry
+        const str1 = num1.toString();
+        const str2 = num2.toString();
+        const maxLen = Math.max(str1.length, str2.length);
+        
+        valid = true;
+        for (let i = 0; i < maxLen; i++) {
+          const digit1 = parseInt(str1[str1.length - 1 - i] || '0');
+          const digit2 = parseInt(str2[str2.length - 1 - i] || '0');
+          if (digit1 + digit2 >= 10) {
+            valid = false;
+            break;
+          }
+        }
+      }
       answer = num1 + num2;
+      
     } else if (operator === '-') {
-      // Ensure positive result
-      if (num1 < num2) {
-        [num1, num2] = [num2, num1];
+      // Subtraction: no borrowing (each digit subtraction >= 0)
+      let valid = false;
+      while (!valid) {
+        num1 = Math.floor(Math.random() * maxNumber) + 1;
+        num2 = Math.floor(Math.random() * maxNumber) + 1;
+        
+        // Ensure num1 > num2 for positive result
+        if (num1 < num2) {
+          [num1, num2] = [num2, num1];
+        }
+        
+        // Check each digit position doesn't need borrowing
+        const str1 = num1.toString();
+        const str2 = num2.toString();
+        
+        valid = true;
+        for (let i = 0; i < str2.length; i++) {
+          const digit1 = parseInt(str1[str1.length - 1 - i] || '0');
+          const digit2 = parseInt(str2[str2.length - 1 - i] || '0');
+          if (digit1 < digit2) {
+            valid = false;
+            break;
+          }
+        }
       }
       answer = num1 - num2;
+      
     } else if (operator === '*') {
-      num1 = Math.floor(Math.random() * 12) + 1;
-      num2 = Math.floor(Math.random() * 12) + 1;
-      answer = num1 * num2;
+      // Multiplication: result (product) <= 20
+      let valid = false;
+      while (!valid) {
+        num1 = Math.floor(Math.random() * 10) + 1; // 1-10
+        num2 = Math.floor(Math.random() * 10) + 1; // 1-10
+        answer = num1 * num2;
+        if (answer <= 20) {
+          valid = true;
+        }
+      }
+      
+    } else if (operator === '/') {
+      // Division: dividend <= 20, ensure clean division
+      let valid = false;
+      while (!valid) {
+        num2 = Math.floor(Math.random() * 10) + 1; // divisor 1-10
+        answer = Math.floor(Math.random() * 10) + 1; // quotient 1-10
+        num1 = num2 * answer; // dividend
+        if (num1 <= 20) {
+          valid = true;
+        }
+      }
     }
 
     // For medium and advance mode, randomly choose what to blank out
@@ -99,6 +161,8 @@ const GamePage: React.FC = () => {
     setIsGameOver(false);
     setShowResult(false);
     setScore(0);
+    setStartTime(Date.now());
+    setTotalTimeUsed(0);
   }, [generateQuestion, timeLimit, timePerQuestion]);
 
   useEffect(() => {
@@ -133,6 +197,61 @@ const GamePage: React.FC = () => {
     return correctCount;
   };
 
+  const getQuestionStatus = (question: Question) => {
+    if (!question.userAnswer) {
+      return 'skipped'; // Chưa thực hiện
+    }
+
+    if (difficulty === 'easy' || difficulty === 'high') {
+      return parseFloat(question.userAnswer) === question.answer ? 'correct' : 'incorrect';
+    } else {
+      if (question.blankPosition === 'operator') {
+        return question.userAnswer === question.operator ? 'correct' : 'incorrect';
+      } else if (question.blankPosition === 'num1') {
+        return parseFloat(question.userAnswer) === question.num1 ? 'correct' : 'incorrect';
+      } else if (question.blankPosition === 'num2') {
+        return parseFloat(question.userAnswer) === question.num2 ? 'correct' : 'incorrect';
+      }
+    }
+    return 'skipped';
+  };
+
+  const formatQuestionDisplay = (question: Question, index: number) => {
+    const status = getQuestionStatus(question);
+    const statusIcon = status === 'correct' ? '✓' : status === 'incorrect' ? '✗' : '○';
+    const statusClass = status === 'correct' ? 'correct' : status === 'incorrect' ? 'incorrect' : 'skipped';
+
+    if (difficulty === 'easy' || difficulty === 'high') {
+      return (
+        <div key={index} className={`history-item ${statusClass}`}>
+          <span className="history-number">{index + 1}.</span>
+          <span className="history-equation">
+            {question.num1} {question.operator} {question.num2} = {question.userAnswer || '?'}
+          </span>
+          <span className={`history-status ${statusClass}`}>{statusIcon}</span>
+        </div>
+      );
+    } else {
+      // Medium or Advance mode
+      let equation = '';
+      if (question.blankPosition === 'num1') {
+        equation = `${question.userAnswer || '?'} ${question.operator} ${question.num2} = ${question.answer}`;
+      } else if (question.blankPosition === 'operator') {
+        equation = `${question.num1} ${question.userAnswer || '?'} ${question.num2} = ${question.answer}`;
+      } else {
+        equation = `${question.num1} ${question.operator} ${question.userAnswer || '?'} = ${question.answer}`;
+      }
+      
+      return (
+        <div key={index} className={`history-item ${statusClass}`}>
+          <span className="history-number">{index + 1}.</span>
+          <span className="history-equation">{equation}</span>
+          <span className={`history-status ${statusClass}`}>{statusIcon}</span>
+        </div>
+      );
+    }
+  };
+
   useEffect(() => {
     if (timeLeft > 0 && !isGameOver) {
       const timer = setTimeout(() => {
@@ -141,6 +260,9 @@ const GamePage: React.FC = () => {
       return () => clearTimeout(timer);
     } else if (timeLeft === 0 && !isGameOver && questions.length > 0) {
       // Auto finish when time is up
+      const endTime = Date.now();
+      const timeUsed = Math.floor((endTime - startTime) / 1000);
+      setTotalTimeUsed(timeUsed);
       const finalScore = calculateScore();
       setScore(finalScore);
       setIsGameOver(true);
@@ -164,6 +286,9 @@ const GamePage: React.FC = () => {
         setQuestionTimeLeft(timePerQuestion);
       } else {
         // Last question, auto finish
+        const endTime = Date.now();
+        const timeUsed = Math.floor((endTime - startTime) / 1000);
+        setTotalTimeUsed(timeUsed);
         const finalScore = calculateScore();
         setScore(finalScore);
         setIsGameOver(true);
@@ -180,6 +305,13 @@ const GamePage: React.FC = () => {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentIndex]);
+
+  // Auto focus input when question changes
+  useEffect(() => {
+    if (inputRef.current && !isGameOver) {
+      inputRef.current.focus();
+    }
+  }, [currentIndex, isGameOver]);
 
   const formatTime = (seconds: number) => {
     const mins = Math.floor(seconds / 60);
@@ -214,6 +346,9 @@ const GamePage: React.FC = () => {
 
   const handleFinish = () => {
     const finalScore = calculateScore();
+    const endTime = Date.now();
+    const timeUsed = Math.floor((endTime - startTime) / 1000); // in seconds
+    setTotalTimeUsed(timeUsed);
     setScore(finalScore);
     setIsGameOver(true);
     setShowResult(true);
@@ -262,13 +397,13 @@ const GamePage: React.FC = () => {
               <span className="number">{currentQuestion.num2}</span>
               <span className="equals">=</span>
               <input
+                ref={inputRef}
                 type="number"
                 className="answer-input"
                 value={currentQuestion.userAnswer}
                 onChange={(e) => handleInputChange(e.target.value)}
                 placeholder="?"
                 disabled={isGameOver}
-                autoFocus
               />
             </div>
           </div>
@@ -277,13 +412,13 @@ const GamePage: React.FC = () => {
             <div className="equation">
               {currentQuestion.blankPosition === 'num1' ? (
                 <input
+                  ref={inputRef}
                   type="number"
                   className="answer-input"
                   value={currentQuestion.userAnswer}
                   onChange={(e) => handleInputChange(e.target.value)}
                   placeholder="?"
                   disabled={isGameOver}
-                  autoFocus
                 />
               ) : (
                 <span className="number">{currentQuestion.num1}</span>
@@ -291,6 +426,7 @@ const GamePage: React.FC = () => {
               
               {currentQuestion.blankPosition === 'operator' ? (
                 <input
+                  ref={inputRef}
                   type="text"
                   className="operator-input"
                   value={currentQuestion.userAnswer}
@@ -298,7 +434,6 @@ const GamePage: React.FC = () => {
                   placeholder="?"
                   maxLength={1}
                   disabled={isGameOver}
-                  autoFocus
                 />
               ) : (
                 <span className="operator">{currentQuestion.operator}</span>
@@ -306,13 +441,13 @@ const GamePage: React.FC = () => {
               
               {currentQuestion.blankPosition === 'num2' ? (
                 <input
+                  ref={inputRef}
                   type="number"
                   className="answer-input"
                   value={currentQuestion.userAnswer}
                   onChange={(e) => handleInputChange(e.target.value)}
                   placeholder="?"
                   disabled={isGameOver}
-                  autoFocus
                 />
               ) : (
                 <span className="number">{currentQuestion.num2}</span>
@@ -354,6 +489,29 @@ const GamePage: React.FC = () => {
               {score}/10
             </div>
             <p className="compliment">{getCompliment(score)}</p>
+            
+            <div className="time-used">
+              <strong>Thời gian hoàn thành:</strong> {Math.floor(totalTimeUsed / 60)} phút {totalTimeUsed % 60} giây
+            </div>
+
+            <div className="history-section">
+              <h3>Lịch sử làm bài</h3>
+              <div className="history-list">
+                {questions.map((q, idx) => formatQuestionDisplay(q, idx))}
+              </div>
+              <div className="history-legend">
+                <span className="legend-item">
+                  <span className="legend-icon correct">✓</span> Đúng
+                </span>
+                <span className="legend-item">
+                  <span className="legend-icon incorrect">✗</span> Sai
+                </span>
+                <span className="legend-item">
+                  <span className="legend-icon skipped">○</span> Chưa làm
+                </span>
+              </div>
+            </div>
+
             <div className="result-buttons">
               <button className="result-btn play-again" onClick={handlePlayAgain}>
                 Chơi lại

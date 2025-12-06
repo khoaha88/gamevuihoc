@@ -63,16 +63,16 @@ chmod +x deploy.sh
 
 ```bash
 # Build và chạy với Docker Compose
-docker-compose up -d --build
+docker compose up -d --build
 
 # Xem logs
-docker-compose logs -f
+docker compose logs -f
 
 # Dừng ứng dụng
-docker-compose down
+docker compose down
 
 # Restart
-docker-compose restart
+docker compose restart
 ```
 
 ### Cấu hình domain (nếu chưa tự động)

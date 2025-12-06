@@ -10,7 +10,7 @@
 
 ### 1. Build and run with Docker Compose
 ```bash
-docker-compose up -d --build
+docker compose up -d --build
 ```
 
 ### 2. Configure local domain (macOS)
@@ -46,33 +46,33 @@ docker run -d -p 80:80 --name gamevuihoc gamevuihoc
 ```bash
 docker stop gamevuihoc
 # or
-docker-compose down
+docker compose down
 ```
 
 ### View logs
 ```bash
 docker logs gamevuihoc
 # or
-docker-compose logs -f
+docker compose logs -f
 ```
 
 ### Restart the container
 ```bash
 docker restart gamevuihoc
 # or
-docker-compose restart
+docker compose restart
 ```
 
 ### Remove the container
 ```bash
 docker rm gamevuihoc
 # or
-docker-compose down -v
+docker compose down -v
 ```
 
 ### Rebuild after code changes
 ```bash
-docker-compose up -d --build
+docker compose up -d --build
 ```
 
 ## Troubleshooting

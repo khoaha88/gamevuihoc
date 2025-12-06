@@ -211,14 +211,19 @@
   align-items: center;
   z-index: 1000;
   animation: fadeIn 0.3s ease-in;
+  padding: 1rem;
+  overflow-y: auto;
 }
 
 .result-content {
   background: white;
-  padding: 3rem;
+  padding: 1.5rem;
   border-radius: 20px;
   text-align: center;
-  max-width: 500px;
+  max-width: 900px;
+  width: 100%;
+  max-height: 95vh;
+  overflow-y: auto;
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
   animation: slideUp 0.5s ease-out;
 }
@@ -235,35 +240,164 @@
 }
 
 .result-content h2 {
-  font-size: 2.5rem;
+  font-size: 2rem;
   color: #667eea;
-  margin-bottom: 1.5rem;
+  margin-bottom: 0.8rem;
 }
 
 .score {
-  font-size: 4rem;
+  font-size: 3rem;
   font-weight: bold;
   color: #11998e;
-  margin: 2rem 0;
+  margin: 1rem 0;
 }
 
 .compliment {
-  font-size: 1.5rem;
+  font-size: 1.2rem;
   color: #333;
-  margin-bottom: 2rem;
+  margin-bottom: 1rem;
   font-weight: 500;
+}
+
+.time-used {
+  font-size: 1rem;
+  color: #667eea;
+  margin-bottom: 1rem;
+  padding: 0.6rem;
+  background: #f0f4ff;
+  border-radius: 8px;
+}
+
+.history-section {
+  margin: 1rem 0;
+  text-align: left;
+  max-height: none;
+  overflow-y: visible;
+}
+
+.history-section h3 {
+  font-size: 1.1rem;
+  color: #667eea;
+  margin-bottom: 0.8rem;
+  text-align: center;
+}
+
+.history-list {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.5rem;
+  margin-bottom: 0.8rem;
+}
+
+.history-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.7rem;
+  border-radius: 6px;
+  background: #f8f9fa;
+  transition: all 0.2s ease;
+  font-size: 0.9rem;
+}
+
+.history-item:hover {
+  background: #e9ecef;
+  transform: translateX(3px);
+}
+
+.history-number {
+  font-weight: bold;
+  color: #667eea;
+  min-width: 20px;
+  font-size: 0.85rem;
+}
+
+.history-equation {
+  flex: 1;
+  font-size: 0.9rem;
+  font-family: monospace;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.history-status {
+  font-size: 1.2rem;
+  font-weight: bold;
+  min-width: 20px;
+  text-align: center;
+}
+
+.history-status.correct {
+  color: #28a745;
+}
+
+.history-status.incorrect {
+  color: #dc3545;
+}
+
+.history-status.skipped {
+  color: #ffc107;
+}
+
+.history-item.correct {
+  border-left: 3px solid #28a745;
+}
+
+.history-item.incorrect {
+  border-left: 3px solid #dc3545;
+}
+
+.history-item.skipped {
+  border-left: 3px solid #ffc107;
+}
+
+.history-legend {
+  display: flex;
+  gap: 1rem;
+  justify-content: center;
+  padding: 0.6rem;
+  background: #f8f9fa;
+  border-radius: 6px;
+  margin-top: 0.8rem;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.85rem;
+  color: #666;
+}
+
+.legend-icon {
+  font-size: 1.1rem;
+  font-weight: bold;
+}
+
+.legend-icon.correct {
+  color: #28a745;
+}
+
+.legend-icon.incorrect {
+  color: #dc3545;
+}
+
+.legend-icon.skipped {
+  color: #ffc107;
 }
 
 .result-buttons {
   display: flex;
-  gap: 1.5rem;
+  gap: 1rem;
   justify-content: center;
   flex-wrap: wrap;
+  margin-top: 1rem;
 }
 
 .result-btn {
-  padding: 1rem 2rem;
-  font-size: 1.2rem;
+  padding: 0.8rem 1.5rem;
+  font-size: 1.1rem;
   font-weight: bold;
   color: white;
   border: none;
@@ -322,19 +456,73 @@
   }
 
   .result-content {
-    padding: 2rem;
-    margin: 1rem;
+    padding: 1rem;
+    margin: 0.5rem;
+    max-width: 95%;
   }
 
   .result-content h2 {
-    font-size: 2rem;
+    font-size: 1.5rem;
+    margin-bottom: 0.5rem;
   }
 
   .score {
-    font-size: 3rem;
+    font-size: 2.5rem;
+    margin: 0.8rem 0;
   }
 
   .compliment {
-    font-size: 1.2rem;
+    font-size: 1rem;
+    margin-bottom: 0.8rem;
+  }
+
+  .time-used {
+    font-size: 0.9rem;
+    padding: 0.5rem;
+  }
+
+  .history-section h3 {
+    font-size: 1rem;
+  }
+
+  .history-list {
+    grid-template-columns: 1fr;
+    gap: 0.4rem;
+  }
+
+  .history-item {
+    padding: 0.4rem 0.5rem;
+    font-size: 0.85rem;
+  }
+
+  .history-number {
+    min-width: 18px;
+    font-size: 0.8rem;
+  }
+
+  .history-equation {
+    font-size: 0.85rem;
+  }
+
+  .history-status {
+    font-size: 1rem;
+  }
+
+  .history-legend {
+    gap: 0.8rem;
+    padding: 0.5rem;
+  }
+
+  .legend-item {
+    font-size: 0.8rem;
+  }
+
+  .legend-icon {
+    font-size: 1rem;
+  }
+
+  .result-btn {
+    padding: 0.7rem 1.2rem;
+    font-size: 1rem;
   }
 }
